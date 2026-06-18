@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar or Header -->
+        <header class="main-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database animate-pulse"></i>
+                    <i class="fa-solid fa-bolt overlay-icon"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span class="sub-logo">Release Pulse</span>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <button id="theme-toggle" class="icon-btn" title="Toggle Light/Dark Theme" aria-label="Toggle Theme">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <button id="refresh-btn" class="primary-btn" title="Refresh Release Notes">
+                    <i class="fa-solid fa-arrows-rotate spinner-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Section -->
+        <section class="stats-container">
+            <div class="stat-card" data-filter="All">
+                <div class="stat-icon all-icon"><i class="fa-solid fa-list"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Total Notes</span>
+                    <span id="stat-total" class="stat-value">0</span>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="Feature">
+                <div class="stat-icon feature-icon"><i class="fa-solid fa-star"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Features</span>
+                    <span id="stat-features" class="stat-value">0</span>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="Fix">
+                <div class="stat-icon fix-icon"><i class="fa-solid fa-bug-slash"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Fixes</span>
+                    <span id="stat-fixes" class="stat-value">0</span>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="Deprecation">
+                <div class="stat-icon deprecation-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Deprecations</span>
+                    <span id="stat-deprecations" class="stat-value">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filter & Search Bar -->
+        <div class="filter-bar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes by keywords...">
+                <button id="clear-search" class="clear-btn" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="filter-controls">
+                <div class="select-wrapper">
+                    <select id="type-filter">
+                        <option value="All">All Types</option>
+                        <option value="Feature">Features</option>
+                        <option value="Fix">Fixes</option>
+                        <option value="Deprecation">Deprecations</option>
+                        <option value="Update">Updates</option>
+                        <option value="General">General</option>
+                    </select>
+                </div>
+                <div class="select-wrapper">
+                    <select id="sort-order">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="content-area">
+            <!-- Loading Skeleton -->
+            <div id="loading-skeleton" class="skeleton-container" style="display: none;">
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="error-container" style="display: none;">
+                <div class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                <h2>Oops! Something went wrong</h2>
+                <p id="error-message">Unable to fetch release notes at this moment.</p>
+                <button id="retry-btn" class="secondary-btn"><i class="fa-solid fa-rotate"></i> Try Again</button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-container" style="display: none;">
+                <div class="empty-icon"><i class="fa-solid fa-ghost"></i></div>
+                <h2>No release notes found</h2>
+                <p>Try resetting filters or adjusting your search keyword.</p>
+                <button id="reset-filters-btn" class="secondary-btn">Reset Filters</button>
+            </div>
+
+            <!-- Release Notes Stream -->
+            <div id="notes-container" class="notes-grid"></div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>BigQuery Release Pulse &bull; Refreshed every hour automatically</p>
+            <p class="feed-source">Source: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener">Google Cloud BigQuery Feeds</a></p>
+        </footer>
+    </div>
+
+    <!-- Custom Tweet Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3><i class="fa-brands fa-x-twitter"></i> Compose Post</h3>
+                <button id="close-modal-btn" class="close-btn" aria-label="Close Modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="tweet-preview-card">
+                    <div class="tweet-user-info">
+                        <div class="user-avatar">BQ</div>
+                        <div class="user-meta">
+                            <span class="user-name">BigQuery Releases</span>
+                            <span class="user-handle">@BQReleasePulse</span>
+                        </div>
+                    </div>
+                    <div class="tweet-textarea-wrapper">
+                        <textarea id="tweet-textarea" rows="6" maxlength="280" placeholder="What's happening?"></textarea>
+                    </div>
+                </div>
+                
+                <div class="character-progress-container">
+                    <span id="char-counter">0 / 280</span>
+                    <div class="progress-bar-bg">
+                        <div id="progress-bar-fill" class="progress-bar-fill"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-tweet-btn" class="secondary-btn">Cancel</button>
+                <button id="submit-tweet-btn" class="tweet-btn">
+                    <i class="fa-brands fa-x-twitter"></i> Post on X
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
